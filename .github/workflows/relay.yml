@@ -13,24 +13,38 @@ jobs:
     steps:
       - name: Pull and pack images
         run: |
-          set -euo pipefail
+          set +e
           mkdir -p out
-          docker pull eipwork/kuboard:v3
-          docker pull eipwork/kuboard-agent:v3
-          docker pull eipwork/etcd-host:3.4.16-1
-          docker pull questdb/questdb:6.0.4
+          : > out/pull.log
+          for img in \
+            eipwork/kuboard:v3 \
+            eipwork/kuboard-agent:v3 \
+            eipwork/etcd-host:3.4.16-1 \
+            questdb/questdb:6.0.4; do
+            echo "=== PULL $img ===" | tee -a out/pull.log
+            docker pull "$img" 2>&1 | tee -a out/pull.log
+            echo "rc=${PIPESTATUS[0]}" | tee -a out/pull.log
+          done
+          echo "=== DOCKER IMAGES ===" | tee -a out/pull.log
+          docker images 2>&1 | tee -a out/pull.log
           docker save \
             eipwork/kuboard:v3 \
             eipwork/kuboard-agent:v3 \
             eipwork/etcd-host:3.4.16-1 \
             questdb/questdb:6.0.4 \
-            | gzip -1 > out/kuboard-v3-images.tar.gz
-          ls -lh out/
+            | gzip -1 > out/kuboard-images.tar.gz 2>>out/pull.log
+          echo "save_rc=$?" | tee -a out/pull.log
+          ls -lh out/ | tee -a out/pull.log
       - name: Publish temporary release asset
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          gh release create kuboard-images-tmp out/kuboard-v3-images.tar.gz \
-            --title "Kuboard v3 images temporary relay" \
-            --notes "Temporary relay asset; will be deleted after import."
+          set +e
+          ls -lh out || true
+          gh release view kuboard-images-tmp >/dev/null 2>&1 || \
+            gh release create kuboard-images-tmp --title "Kuboard images temporary relay" --notes "Temporary relay assets; will be deleted after import."
+          if [ -s out/kuboard-images.tar.gz ]; then
+            gh release upload kuboard-images-tmp out/kuboard-images.tar.gz --clobber
+          fi
+          gh release upload kuboard-images-tmp out/pull.log --clobber || true

@@ -39,12 +39,13 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set +e
           ls -lh out || true
-          gh release view kuboard-images-tmp >/dev/null 2>&1 || \
-            gh release create kuboard-images-tmp --title "Kuboard images temporary relay" --notes "Temporary relay assets; will be deleted after import."
+          gh -R "$GITHUB_REPOSITORY" release view kuboard-images-tmp >/dev/null 2>&1 || \
+            gh -R "$GITHUB_REPOSITORY" release create kuboard-images-tmp --title "Kuboard images temporary relay" --notes "Temporary relay assets; will be deleted after import."
           if [ -s out/kuboard-images.tar.gz ]; then
-            gh release upload kuboard-images-tmp out/kuboard-images.tar.gz --clobber
+            gh -R "$GITHUB_REPOSITORY" release upload kuboard-images-tmp out/kuboard-images.tar.gz --clobber
           fi
-          gh release upload kuboard-images-tmp out/pull.log --clobber || true
+          gh -R "$GITHUB_REPOSITORY" release upload kuboard-images-tmp out/pull.log --clobber || true

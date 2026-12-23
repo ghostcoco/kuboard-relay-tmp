@@ -1,0 +1,36 @@
+name: relay-kuboard-images
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull and pack images
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          docker pull eipwork/kuboard:v3
+          docker pull eipwork/kuboard-agent:v3
+          docker pull eipwork/etcd-host:3.4.16-1
+          docker pull questdb/questdb:6.0.4
+          docker save \
+            eipwork/kuboard:v3 \
+            eipwork/kuboard-agent:v3 \
+            eipwork/etcd-host:3.4.16-1 \
+            questdb/questdb:6.0.4 \
+            | gzip -1 > out/kuboard-v3-images.tar.gz
+          ls -lh out/
+      - name: Publish temporary release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create kuboard-images-tmp out/kuboard-v3-images.tar.gz \
+            --title "Kuboard v3 images temporary relay" \
+            --notes "Temporary relay asset; will be deleted after import."

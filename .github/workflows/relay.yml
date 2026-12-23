@@ -19,8 +19,7 @@ jobs:
           for img in \
             eipwork/kuboard:v3 \
             eipwork/kuboard-agent:v3 \
-            eipwork/etcd-host:3.4.16-1 \
-            questdb/questdb:6.0.4; do
+            eipwork/etcd-host:3.4.16-1; do
             echo "=== PULL $img ===" | tee -a out/pull.log
             docker pull "$img" 2>&1 | tee -a out/pull.log
             echo "rc=${PIPESTATUS[0]}" | tee -a out/pull.log
@@ -31,7 +30,6 @@ jobs:
             eipwork/kuboard:v3 \
             eipwork/kuboard-agent:v3 \
             eipwork/etcd-host:3.4.16-1 \
-            questdb/questdb:6.0.4 \
             | gzip -1 > out/kuboard-images.tar.gz 2>>out/pull.log
           echo "save_rc=$?" | tee -a out/pull.log
           ls -lh out/ | tee -a out/pull.log
